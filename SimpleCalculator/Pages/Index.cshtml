@@ -1,0 +1,146 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Enkel Kalkulator";
+}
+
+<div class="calculator-container">
+    <h1>Enkel Kalkulator</h1>
+    <div class="display">
+        <input type="text" id="result" value="@Model.Result" readonly />
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <p class="error">@Model.Error</p>
+        }
+    </div>
+    
+    <form method="post" id="calcForm">
+        <input type="hidden" id="num1" name="num1" value="" />
+        <input type="hidden" id="num2" name="num2" value="" />
+        <input type="hidden" id="operation" name="operation" value="" />
+        
+        <div class="buttons">
+            <button type="button" class="num-btn" data-value="7">7</button>
+            <button type="button" class="num-btn" data-value="8">8</button>
+            <button type="button" class="num-btn" data-value="9">9</button>
+            <button type="button" class="op-btn" data-value="/">/</button>
+            
+            <button type="button" class="num-btn" data-value="4">4</button>
+            <button type="button" class="num-btn" data-value="5">5</button>
+            <button type="button" class="num-btn" data-value="6">6</button>
+            <button type="button" class="op-btn" data-value="*">×</button>
+            
+            <button type="button" class="num-btn" data-value="1">1</button>
+            <button type="button" class="num-btn" data-value="2">2</button>
+            <button type="button" class="num-btn" data-value="3">3</button>
+            <button type="button" class="op-btn" data-value="-">-</button>
+            
+            <button type="button" class="num-btn span-two" data-value="0">0</button>
+            <button type="button" class="num-btn" data-value=".">.</button>
+            <button type="button" class="op-btn" data-value="+">+</button>
+        </div>
+        
+        <div class="action-buttons">
+            <button type="button" id="clear">C</button>
+            <button type="submit" id="calculate">=</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    let currentInput = '';
+    let currentNum = 'num1';
+    let operator = '';
+
+    // Mus-input: Klikk på knapper
+    document.querySelectorAll('.num-btn, .op-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const value = e.target.dataset.value;
+            handleInput(value);
+        });
+    });
+
+    // Tastatur-input detection (håndterer komma som desimal)
+    document.addEventListener('keydown', (e) => {
+        let key = e.key;
+        if (key === ',') {
+            key = '.';  // Erstatt norsk komma med punktum for desimal
+        }
+        if ((key >= '0' && key <= '9') || key === '.') {
+            handleInput(key);
+        } else if (['+', '-', '*', '/'].includes(key)) {
+            handleInput(key);
+        } else if (e.key === 'Enter' || e.key === '=') {
+            document.getElementById('calculate').click();
+        } else if (e.key === 'Escape') {
+            document.getElementById('clear').click();
+        }
+    });
+
+    function handleInput(value) {
+        // Ikke tillat operator hvis ingen tall er tastet ennå
+        if (['+', '-', '*', '/'].includes(value)) {
+            if (currentInput === '') {
+                alert('Skriv inn et tall først!');
+                return;
+            }
+            if (currentNum === 'num1') {
+                document.getElementById('num1').value = currentInput;
+                currentNum = 'num2';
+                operator = value;
+                document.getElementById('operation').value = operator;
+                currentInput = '';
+                document.getElementById('result').value = '0';  // Nullstill display
+            } else {
+                // Hvis operator trykkes igjen, erstatt den
+                operator = value;
+                document.getElementById('operation').value = operator;
+            }
+        } else {
+            // Håndter desimal: Tillat kun ett punktum
+            if (value === '.' && currentInput.includes('.')) {
+                return;  // Ignorer ekstra punktum
+            }
+            currentInput += value;
+            document.getElementById('result').value = currentInput;
+        }
+    }
+
+    // Clear
+    document.getElementById('clear').addEventListener('click', () => {
+        currentInput = '';
+        currentNum = 'num1';
+        operator = '';
+        document.getElementById('num1').value = '';
+        document.getElementById('num2').value = '';
+        document.getElementById('operation').value = '';
+        document.getElementById('result').value = '0';
+        const errorEl = document.querySelector('.error');
+        if (errorEl) {
+            errorEl.style.display = 'none';
+        }
+    });
+
+    // Submit (beregn – sender til backend)
+    document.getElementById('calculate').addEventListener('click', () => {
+        if (currentNum === 'num1') {
+            alert('Skriv inn begge tall og en operator!');
+            return;
+        }
+        if (currentInput === '') {
+            alert('Skriv inn det andre tallet!');
+            return;
+        }
+        document.getElementById('num2').value = currentInput;
+
+        // Valider at begge er gyldige tall (med punktum)
+        const num1Str = document.getElementById('num1').value.replace(',', '.');
+        const num2Str = document.getElementById('num2').value.replace(',', '.');
+        if (isNaN(parseFloat(num1Str)) || isNaN(parseFloat(num2Str))) {
+            alert('Ugyldige tall! Bruk kun tall og punktum for desimal.');
+            return;
+        }
+
+        document.getElementById('calcForm').submit();
+    });
+</script>
